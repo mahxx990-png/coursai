@@ -310,12 +310,115 @@ def load_admin_custom_data():
         print(f"Error loading quizzes from SQLite: {e}")
 
 
-# Ollama local configuration
+# AI Provider configuration: automatically selects Groq -> Gemini -> Ollama based on configured env vars
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "gpt-oss:120b-cloud")
-# Optional: set when using Ollama Cloud (OLLAMA_BASE_URL=https://ollama.com) or any authenticated Ollama host
-OLLAMA_API_KEY = os.environ.get("OLLAMA_API_KEY", "")
+OLLAMA_API_KEY = os.environ.get("OLLAMA_API_KEY", "").strip()
 OLLAMA_HEADERS = {"Authorization": f"Bearer {OLLAMA_API_KEY}"} if OLLAMA_API_KEY else {}
+
+
+def get_active_ai_provider():
+    explicit = os.environ.get("AI_PROVIDER", "").strip().lower()
+    if explicit in ("groq", "gemini", "ollama"):
+        return explicit
+    if GROQ_API_KEY:
+        return "groq"
+    if GEMINI_API_KEY:
+        return "gemini"
+    return "ollama"
+
+
+def _openai_compatible_config(provider):
+    if provider == "groq":
+        return (
+            "https://api.groq.com/openai/v1/chat/completions",
+            {"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+            GROQ_MODEL,
+        )
+    return (
+        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        {"Authorization": f"Bearer {GEMINI_API_KEY}", "Content-Type": "application/json"},
+        GEMINI_MODEL,
+    )
+
+
+def ai_chat_complete(messages, temperature=0.3, timeout=60):
+    """Unified non-streaming chat completion across Groq, Gemini, and Ollama."""
+    provider = get_active_ai_provider()
+    if provider in ("groq", "gemini"):
+        url, headers, model = _openai_compatible_config(provider)
+        payload = {"model": model, "messages": messages, "temperature": temperature, "stream": False}
+        res = requests.post(url, json=payload, headers=headers, timeout=timeout)
+        res.raise_for_status()
+        choices = res.json().get("choices") or []
+        return (choices[0].get("message", {}).get("content") or "") if choices else ""
+
+    ollama_url = f"{OLLAMA_BASE_URL}/api/chat"
+    payload = {
+        "model": OLLAMA_MODEL,
+        "messages": messages,
+        "stream": False,
+        "options": {"temperature": temperature},
+    }
+    res = requests.post(ollama_url, json=payload, headers=OLLAMA_HEADERS, timeout=timeout)
+    res.raise_for_status()
+    return res.json().get("message", {}).get("content", "")
+
+
+def ai_chat_stream(messages, temperature=0.2, timeout=120):
+    """Unified streaming generator yielding text chunks across Groq, Gemini, and Ollama."""
+    provider = get_active_ai_provider()
+    if provider in ("groq", "gemini"):
+        url, headers, model = _openai_compatible_config(provider)
+        payload = {"model": model, "messages": messages, "temperature": temperature, "stream": True}
+        res = requests.post(url, json=payload, headers=headers, stream=True, timeout=timeout)
+        if res.status_code != 200:
+            raise requests.exceptions.HTTPError(f"{provider} HTTP {res.status_code}", response=res)
+        for raw_line in res.iter_lines():
+            if not raw_line:
+                continue
+            decoded = raw_line.decode("utf-8").strip()
+            if not decoded.startswith("data:"):
+                continue
+            data_str = decoded[5:].strip()
+            if data_str == "[DONE]":
+                break
+            try:
+                chunk_json = json.loads(data_str)
+                choices = chunk_json.get("choices") or []
+                if choices:
+                    piece = choices[0].get("delta", {}).get("content") or ""
+                    if piece:
+                        yield piece
+            except json.JSONDecodeError:
+                continue
+        return
+
+    ollama_url = f"{OLLAMA_BASE_URL}/api/chat"
+    payload = {
+        "model": OLLAMA_MODEL,
+        "messages": messages,
+        "stream": True,
+        "options": {"temperature": temperature},
+    }
+    res = requests.post(ollama_url, json=payload, headers=OLLAMA_HEADERS, stream=True, timeout=timeout)
+    if res.status_code != 200:
+        raise requests.exceptions.HTTPError(f"Ollama HTTP {res.status_code}", response=res)
+    for raw_line in res.iter_lines():
+        if raw_line:
+            try:
+                chunk_json = json.loads(raw_line.decode("utf-8"))
+                piece = chunk_json.get("message", {}).get("content", "")
+                if piece:
+                    yield piece
+            except json.JSONDecodeError:
+                continue
 
 # Core Dataset (Corey Schafer & Elzero Web School as specified in original requirements)
 COURSES_DATASET = {
@@ -694,43 +797,18 @@ def tutor_stream_endpoint():
 
     def generate_sse_stream():
         try:
-            ollama_url = f"{OLLAMA_BASE_URL}/api/chat"
-            payload = {
-                "model": OLLAMA_MODEL,
-                "messages": messages,
-                "stream": True,
-                "options": {
-                    "temperature": 0.2
-                }
-            }
-            
-            response = requests.post(ollama_url, json=payload, headers=OLLAMA_HEADERS, stream=True, timeout=120)
-            
-            if response.status_code != 200:
-                fallback_msg = f"Ollama error ({response.status_code}). Using transcript context mode."
-                yield f"data: {json.dumps({'content': fallback_msg})}\n\n"
-                return
-
-            for line in response.iter_lines():
-                if line:
-                    decoded = line.decode("utf-8")
-                    try:
-                        chunk_json = json.loads(decoded)
-                        content_piece = chunk_json.get("message", {}).get("content", "")
-                        if content_piece:
-                            yield f"data: {json.dumps({'content': content_piece})}\n\n"
-                    except json.JSONDecodeError:
-                        continue
-
+            for content_piece in ai_chat_stream(messages, temperature=0.2, timeout=120):
+                yield f"data: {json.dumps({'content': content_piece})}\n\n"
             yield f"data: {json.dumps({'done': True})}\n\n"
 
-        except requests.exceptions.RequestException:
+        except requests.exceptions.RequestException as exc:
+            provider = get_active_ai_provider()
             err_msg = (
-                f"\n\n*[System Note: Local Ollama service at {OLLAMA_BASE_URL} is currently unreachable. "
+                f"\n\n*[System Note: AI provider ({provider}) is currently unreachable ({exc.__class__.__name__}). "
                 f"Displaying grounded transcript extract for video '{video['title']}']:*\n\n"
             )
             yield f"data: {json.dumps({'content': err_msg})}\n\n"
-            
+
             simulated_response = (
                 f"Based on the video transcript for **{video['title']}**:\n\n"
                 f"The instructor ({course['instructor']}) explains that: "
@@ -740,7 +818,7 @@ def tutor_stream_endpoint():
             for char_batch in [simulated_response[i:i+8] for i in range(0, len(simulated_response), 8)]:
                 time.sleep(0.04)
                 yield f"data: {json.dumps({'content': char_batch})}\n\n"
-            
+
             yield f"data: {json.dumps({'done': True})}\n\n"
 
     return Response(generate_sse_stream(), mimetype="text/event-stream")
@@ -753,10 +831,10 @@ def ai_search():
     if not user_prompt:
         return jsonify({"error": "Prompt field is required"}), 400
 
-    # Prepare course summary for the AI
+    # Limit catalog summary size so cloud LLM context windows stay fast & within free-tier token limits
     course_summaries = []
-    for c_id, c in COURSES_DATASET.items():
-        c_summary = f"ID: {c['id']} | Title: {c['title']} | Category: {c['category']} | Instructor: {c['instructor']} | Lessons: {len(c['videos'])} | Description: {c['description']}"
+    for c_id, c in list(COURSES_DATASET.items())[:120]:
+        c_summary = f"ID: {c['id']} | Title: {c['title']} | Category: {c['category']} | Instructor: {c['instructor']} | Lessons: {len(c['videos'])} | Description: {(c.get('description') or '')[:140]}"
         course_summaries.append(c_summary)
         
     all_courses_text = "\n".join(course_summaries)
@@ -778,36 +856,19 @@ def ai_search():
     ]
 
     try:
-        ollama_url = f"{OLLAMA_BASE_URL}/api/chat"
-        payload = {
-            "model": OLLAMA_MODEL,
-            "messages": messages,
-            "stream": False,
-            "options": {
-                "temperature": 0.3
-            }
-        }
-        
-        response = requests.post(ollama_url, json=payload, headers=OLLAMA_HEADERS, timeout=60)
-        
-        if response.status_code == 200:
-            content = response.json().get("message", {}).get("content", "")
-            
-            import re
+        content = ai_chat_complete(messages, temperature=0.3, timeout=60)
+        if content:
             content = re.sub(r'^```json\s*', '', content.strip())
             content = re.sub(r'^```\s*', '', content)
             content = re.sub(r'\s*```$', '', content)
-            
             try:
                 parsed_json = json.loads(content)
                 if "response" in parsed_json and "recommended_courses" in parsed_json:
                     return jsonify(parsed_json)
             except json.JSONDecodeError:
                 pass
-                
-    except requests.exceptions.RequestException:
-        print("Ollama unreachable for AI Search")
-        pass
+    except requests.exceptions.RequestException as exc:
+        print(f"AI provider ({get_active_ai_provider()}) unreachable for AI Search: {exc}")
 
     # Fallback Mechanism (if Ollama fails or returns bad JSON)
     prompt_lower = user_prompt.lower()
@@ -1227,16 +1288,8 @@ def admin_generate_ai_quiz():
             f"Output JSON array with schema: [{{'question': '...', 'options': ['opt1', 'opt2', 'opt3', 'opt4'], 'correct_index': 0, 'explanation': '...'}}].\n"
             f"Do not include any text other than valid JSON."
         )
-        ollama_url = f"{OLLAMA_BASE_URL}/api/chat"
-        payload = {
-            "model": OLLAMA_MODEL,
-            "messages": [{"role": "user", "content": prompt}],
-            "stream": False,
-            "options": {"temperature": 0.3}
-        }
-        res = requests.post(ollama_url, json=payload, headers=OLLAMA_HEADERS, timeout=30)
-        if res.status_code == 200:
-            content = res.json().get("message", {}).get("content", "").strip()
+        content = ai_chat_complete([{"role": "user", "content": prompt}], temperature=0.3, timeout=30).strip()
+        if content:
             content = re.sub(r'^```json\s*', '', content)
             content = re.sub(r'^```\s*', '', content)
             content = re.sub(r'\s*```$', '', content)
@@ -1287,7 +1340,7 @@ FRONTEND_DIST = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "f
 
 @app.route("/api/health")
 def health():
-    return jsonify({"status": "ok"})
+    return jsonify({"status": "ok", "ai_provider": get_active_ai_provider()})
 
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")

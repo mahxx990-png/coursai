@@ -4,7 +4,7 @@ services:
     runtime: docker
     dockerfilePath: ./backend/Dockerfile.render
     dockerContext: .
-    plan: starter # persistent disks require a paid plan
+    plan: starter # persistent disks require a paid plan (switch to 'free' and remove 'disk' below if using Free tier)
     healthCheckPath: /api/health
     disk:
       name: coursai-data
@@ -15,11 +15,14 @@ services:
         value: /data/coursai.db
       - key: ADMIN_DATA_FILE
         value: /data/admin_custom_content.json
-      - key: OLLAMA_BASE_URL
-        value: https://ollama.com
-      - key: OLLAMA_MODEL
-        value: gpt-oss:120b
-      - key: OLLAMA_API_KEY
-        sync: false # set the secret in the Render dashboard
+      # Set EITHER GROQ_API_KEY (free at console.groq.com/keys) OR GEMINI_API_KEY (free at aistudio.google.com/apikey)
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
       - key: RAPIDAPI_KEY
         sync: false
