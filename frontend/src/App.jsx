@@ -28,16 +28,13 @@ export default function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
 
   const pageVariants = {
-    initial: { opacity: 0, y: 10 },
-    animate: { opacity: 1, y: 0, transition: { duration: 0.2, ease: "easeOut" } },
-    exit: { opacity: 0, y: -10, transition: { duration: 0.15, ease: "easeIn" } }
+    initial: { opacity: 0 },
+    animate: { opacity: 1, transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] } },
+    exit: { opacity: 0, transition: { duration: 0.12, ease: 'easeIn' } }
   };
 
   return (
-    <div className="min-h-screen bg-dark-950 text-slate-200 overflow-hidden relative selection:bg-primary-light/30">
-      {/* Background ambient glow */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-primary-DEFAULT/10 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-indigo-600/10 blur-[120px] pointer-events-none" />
+    <div className="min-h-screen bg-dark-950 text-slate-200 overflow-x-hidden relative">
 
       <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>

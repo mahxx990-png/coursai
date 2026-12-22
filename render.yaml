@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: coursai-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile.render
+    dockerContext: .
+    plan: starter # persistent disks require a paid plan
+    healthCheckPath: /api/health
+    disk:
+      name: coursai-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DB_FILE
+        value: /data/coursai.db
+      - key: ADMIN_DATA_FILE
+        value: /data/admin_custom_content.json
+      - key: OLLAMA_BASE_URL
+        value: https://ollama.com
+      - key: OLLAMA_MODEL
+        value: gpt-oss:120b
+      - key: OLLAMA_API_KEY
+        sync: false # set the secret in the Render dashboard
+      - key: RAPIDAPI_KEY
+        sync: false

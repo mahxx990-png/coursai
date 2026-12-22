@@ -19,7 +19,7 @@ export default function AICourseMatchmaker({ onResults, onClose, localCourses = 
     setIsLoading(true);
 
     try {
-      const res = await fetch(`http://${window.location.hostname}:5000/api/ai-search`, {
+      const res = await fetch(`/api/ai-search`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: userMessage }),

@@ -24,7 +24,7 @@ export default function WatchRoom({ user, onOpenAuth }) {
   const fetchVideoDetails = async (vidId) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`http://${window.location.hostname}:5000/api/videos/${vidId}`);
+      const res = await fetch(`/api/videos/${vidId}`);
       if (res.ok) {
         const data = await res.json();
         setVideoData(data);

@@ -6,14 +6,30 @@ import sqlite3
 import hashlib
 import re
 import uuid
-from flask import Flask, request, Response, jsonify
+from flask import Flask, request, Response, jsonify, send_from_directory
 from flask_cors import CORS
 
 app = Flask(__name__)
 CORS(app)
 
-DB_FILE = os.path.join(os.path.dirname(__file__), "coursai.db")
-ADMIN_DATA_FILE = os.path.join(os.path.dirname(__file__), "admin_custom_content.json")
+DB_FILE = os.environ.get("DB_FILE", os.path.join(os.path.dirname(__file__), "coursai.db"))
+ADMIN_DATA_FILE = os.environ.get("ADMIN_DATA_FILE", os.path.join(os.path.dirname(__file__), "admin_custom_content.json"))
+
+def _seed_persistent_file(target_path, bundled_name):
+    """On first boot with a persistent disk (e.g. Render /data), copy the bundled seed file there."""
+    import shutil
+    bundled = os.path.join(os.path.dirname(os.path.abspath(__file__)), bundled_name)
+    target_dir = os.path.dirname(os.path.abspath(target_path))
+    try:
+        os.makedirs(target_dir, exist_ok=True)
+        if not os.path.exists(target_path) and os.path.exists(bundled) and os.path.abspath(bundled) != os.path.abspath(target_path):
+            shutil.copyfile(bundled, target_path)
+            print(f"Seeded {target_path} from {bundled}")
+    except OSError as e:
+        print(f"Warning: could not seed {target_path}: {e}")
+
+_seed_persistent_file(DB_FILE, "coursai.db")
+_seed_persistent_file(ADMIN_DATA_FILE, "admin_custom_content.json")
 
 def init_db():
     conn = sqlite3.connect(DB_FILE)
@@ -297,6 +313,9 @@ def load_admin_custom_data():
 # Ollama local configuration
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "gpt-oss:120b-cloud")
+# Optional: set when using Ollama Cloud (OLLAMA_BASE_URL=https://ollama.com) or any authenticated Ollama host
+OLLAMA_API_KEY = os.environ.get("OLLAMA_API_KEY", "")
+OLLAMA_HEADERS = {"Authorization": f"Bearer {OLLAMA_API_KEY}"} if OLLAMA_API_KEY else {}
 
 # Core Dataset (Corey Schafer & Elzero Web School as specified in original requirements)
 COURSES_DATASET = {
@@ -499,7 +518,12 @@ COURSES_DATASET = {
 
 # --- Dynamic Data Loading ---
 def load_dynamic_courses():
-    dataset_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "courses_dataset.json")
+    candidates = [
+        os.environ.get("COURSES_DATASET_PATH"),
+        os.path.join(os.path.dirname(__file__), "courses_dataset.json"),
+        os.path.join(os.path.dirname(os.path.dirname(__file__)), "courses_dataset.json"),
+    ]
+    dataset_path = next((p for p in candidates if p and os.path.exists(p)), candidates[-1])
     if not os.path.exists(dataset_path):
         print(f"Warning: Dataset file not found at {dataset_path}")
         return
@@ -680,7 +704,7 @@ def tutor_stream_endpoint():
                 }
             }
             
-            response = requests.post(ollama_url, json=payload, stream=True, timeout=120)
+            response = requests.post(ollama_url, json=payload, headers=OLLAMA_HEADERS, stream=True, timeout=120)
             
             if response.status_code != 200:
                 fallback_msg = f"Ollama error ({response.status_code}). Using transcript context mode."
@@ -764,7 +788,7 @@ def ai_search():
             }
         }
         
-        response = requests.post(ollama_url, json=payload, timeout=60)
+        response = requests.post(ollama_url, json=payload, headers=OLLAMA_HEADERS, timeout=60)
         
         if response.status_code == 200:
             content = response.json().get("message", {}).get("content", "")
@@ -1210,7 +1234,7 @@ def admin_generate_ai_quiz():
             "stream": False,
             "options": {"temperature": 0.3}
         }
-        res = requests.post(ollama_url, json=payload, timeout=8)
+        res = requests.post(ollama_url, json=payload, headers=OLLAMA_HEADERS, timeout=30)
         if res.status_code == 200:
             content = res.json().get("message", {}).get("content", "").strip()
             content = re.sub(r'^```json\s*', '', content)
@@ -1258,6 +1282,22 @@ def admin_generate_ai_quiz():
         }
     ]
     return jsonify({"questions": fallback_questions})
+
+FRONTEND_DIST = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend", "dist"))
+
+@app.route("/api/health")
+def health():
+    return jsonify({"status": "ok"})
+
+@app.route("/", defaults={"path": ""})
+@app.route("/<path:path>")
+def serve_frontend(path):
+    if not os.path.isdir(FRONTEND_DIST):
+        # API-only deployment (frontend hosted on Vercel)
+        return jsonify({"service": "coursai-api", "status": "ok"})
+    if path and os.path.exists(os.path.join(FRONTEND_DIST, path)):
+        return send_from_directory(FRONTEND_DIST, path)
+    return send_from_directory(FRONTEND_DIST, "index.html")
 
 if __name__ == "__main__":
     print(f"Starting Coursai Flask Backend on port 5000...")

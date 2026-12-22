@@ -3,42 +3,131 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: dark;
+    --surface-0: #141311;
+    --surface-1: #1b1a17;
+    --surface-2: #24221f;
+    --line: rgba(255, 248, 235, 0.08);
+    --line-strong: rgba(255, 248, 235, 0.14);
+    --ink: #f2efea;
+    --ink-muted: #ada597;
+    --accent: #158260;
+    --accent-ink: #74d3ad;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
   body {
-    background-color: #030712; /* slate-950 */
-    color: #e2e8f0; /* slate-200 */
+    background-color: var(--surface-0);
+    color: var(--ink);
+    font-feature-settings: 'ss01', 'cv11';
+    caret-color: var(--accent-ink);
+  }
+
+  ::selection {
+    background: rgba(116, 211, 173, 0.28);
+    color: #ffffff;
+  }
+
+  /* Editorial headings: any heading tagged font-display gets the serif voice,
+     while buttons and labels that use font-display stay in the UI sans. */
+  :is(h1, h2, h3, h4).font-display,
+  :is(h1, h2, h3, h4).font-serif {
+    font-family: Fraunces, 'IBM Plex Sans Arabic', Georgia, serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Visible, on-palette keyboard focus everywhere */
+  :focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  button,
+  [role='button'],
+  a,
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  select {
+    color-scheme: dark;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+
+  .tabular,
+  time {
+    font-variant-numeric: tabular-nums;
   }
 }
 
 @layer utilities {
+  /* Legacy names kept so every page inherits the new surfaces.
+     They are now solid, quiet surfaces — no decorative blur. */
   .glass-panel {
-    background-color: rgba(11, 15, 25, 0.4);
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-    @apply backdrop-blur-xl border border-white/10;
+    background-color: var(--surface-1);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px -12px rgba(0, 0, 0, 0.45);
   }
-  
+
   .glass-panel-heavy {
-    background-color: rgba(17, 24, 39, 0.6);
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-    @apply backdrop-blur-2xl border border-white/5;
+    background-color: var(--surface-2);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 12px 32px -16px rgba(0, 0, 0, 0.55);
   }
 
   .text-glow {
-    text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+    text-shadow: none;
+  }
+
+  .surface-line {
+    border-color: var(--line);
   }
 }
 
-/* Custom Scrollbar for Dark Theme */
+/* Scrollbars from the palette */
+* {
+  scrollbar-color: #46423b transparent;
+  scrollbar-width: thin;
+}
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #030712;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 3px;
+  background: #46423b;
+  border-radius: 8px;
+  border: 2px solid var(--surface-0);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #6366f1;
+  background: #625c53;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -98,7 +98,7 @@ export default function AdminDashboard({ onCourseAdded }) {
 
   const fetchCourses = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/admin/courses');
+      const res = await fetch(`/api/admin/courses`);
       if (res.ok) {
         const data = await res.json();
         const list = data.courses || [];
@@ -117,7 +117,7 @@ export default function AdminDashboard({ onCourseAdded }) {
 
   const fetchQuizzes = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/admin/quizzes');
+      const res = await fetch(`/api/admin/quizzes`);
       if (res.ok) {
         const data = await res.json();
         setQuizzes(data.quizzes || []);
@@ -160,7 +160,7 @@ export default function AdminDashboard({ onCourseAdded }) {
     };
 
     try {
-      const res = await fetch('http://localhost:5000/api/admin/courses', {
+      const res = await fetch(`/api/admin/courses`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -190,7 +190,7 @@ export default function AdminDashboard({ onCourseAdded }) {
     if (!window.confirm(`Are you sure you want to delete course '${courseTitleText}'?`)) return;
 
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/courses/${courseId}`, {
+      const res = await fetch(`/api/admin/courses/${courseId}`, {
         method: 'DELETE'
       });
       if (res.ok) {
@@ -213,7 +213,7 @@ export default function AdminDashboard({ onCourseAdded }) {
 
     setIsSubmittingLesson(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/courses/${lessonModalCourse.id}/videos`, {
+      const res = await fetch(`/api/admin/courses/${lessonModalCourse.id}/videos`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -297,7 +297,7 @@ export default function AdminDashboard({ onCourseAdded }) {
     setErrorMsg('');
 
     try {
-      const res = await fetch('http://localhost:5000/api/admin/generate-quiz', {
+      const res = await fetch(`/api/admin/generate-quiz`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -351,7 +351,7 @@ export default function AdminDashboard({ onCourseAdded }) {
     };
 
     try {
-      const res = await fetch('http://localhost:5000/api/admin/quizzes', {
+      const res = await fetch(`/api/admin/quizzes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -385,7 +385,7 @@ export default function AdminDashboard({ onCourseAdded }) {
     if (!window.confirm(`Are you sure you want to delete quiz '${qTitle}'?`)) return;
 
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/quizzes/${quizId}`, {
+      const res = await fetch(`/api/admin/quizzes/${quizId}`, {
         method: 'DELETE'
       });
       if (res.ok) {
@@ -413,7 +413,7 @@ export default function AdminDashboard({ onCourseAdded }) {
 
     setIsSubmittingQuestion(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/quizzes/${activeQuizForQuestion.id}/questions`, {
+      const res = await fetch(`/api/admin/quizzes/${activeQuizForQuestion.id}/questions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -447,7 +447,7 @@ export default function AdminDashboard({ onCourseAdded }) {
     if (!window.confirm('Delete this question?')) return;
 
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/quizzes/${quizId}/questions/${questionId}`, {
+      const res = await fetch(`/api/admin/quizzes/${quizId}/questions/${questionId}`, {
         method: 'DELETE'
       });
       if (res.ok) {

@@ -1,34 +1,27 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 
+/** Loading placeholder that mirrors the course card's real geometry (no layout shift). */
 export default function SkeletonCard() {
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="bg-dark-900 rounded-3xl border border-white/10 overflow-hidden shadow-glass flex flex-col h-[400px]"
-    >
-      {/* Thumbnail Skeleton */}
-      <div className="w-full h-48 bg-white/5 animate-pulse relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]" />
+    <div className="rounded-[14px] bg-dark-900 border border-white/[0.06] overflow-hidden flex flex-col" aria-hidden="true">
+      <div className="relative aspect-video bg-white/[0.04] overflow-hidden">
+        <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.05] to-transparent animate-shimmer" />
       </div>
-
-      <div className="p-6 flex flex-col flex-1 gap-4">
-        {/* Category & Badge Skeleton */}
-        <div className="flex justify-between items-center">
-          <div className="w-24 h-6 bg-white/5 rounded-full animate-pulse" />
-          <div className="w-16 h-6 bg-white/5 rounded-full animate-pulse" />
+      <div className="p-4 pb-5 flex flex-col gap-3">
+        <div className="w-20 h-3 bg-white/[0.06] rounded" />
+        <div className="space-y-2">
+          <div className="w-full h-4 bg-white/[0.06] rounded" />
+          <div className="w-2/3 h-4 bg-white/[0.06] rounded" />
         </div>
-
-        {/* Title Skeleton */}
-        <div className="space-y-2 mt-2">
-          <div className="w-full h-6 bg-white/5 rounded-md animate-pulse" />
-          <div className="w-2/3 h-6 bg-white/5 rounded-md animate-pulse" />
+        <div className="space-y-1.5 mt-1">
+          <div className="w-full h-3 bg-white/[0.04] rounded" />
+          <div className="w-4/5 h-3 bg-white/[0.04] rounded" />
         </div>
-
-        {/* Instructor Skeleton */}
-        <div className="w-1/2 h-4 bg-white/5 rounded-md animate-pulse mt-auto" />
+        <div className="flex justify-between mt-3">
+          <div className="w-24 h-3 bg-white/[0.06] rounded" />
+          <div className="w-16 h-3 bg-white/[0.06] rounded" />
+        </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

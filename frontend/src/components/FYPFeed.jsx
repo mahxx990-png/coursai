@@ -47,7 +47,7 @@ export default function FYPFeed() {
   const fetchCourses = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`http://${window.location.hostname}:5000/api/courses`);
+      const res = await fetch(`/api/courses`);
       if (res.ok) {
         const data = await res.json();
         if (data.courses && data.courses.length > 0) {

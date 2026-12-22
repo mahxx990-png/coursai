@@ -60,7 +60,7 @@ export default function LibraryPage({ user, onOpenAuth }) {
     setIsLoading(true);
     await new Promise(resolve => setTimeout(resolve, 800));
     try {
-      const res = await fetch(`http://${window.location.hostname}:5000/api/courses`);
+      const res = await fetch(`/api/courses`);
       if (res.ok) {
         const data = await res.json();
         if (data.courses && data.courses.length > 0) {

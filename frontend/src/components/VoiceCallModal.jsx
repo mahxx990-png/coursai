@@ -246,7 +246,7 @@ export default function VoiceCallModal({ isOpen, onClose, instructor, videoId, l
     setCallStatus('Thinking...');
     
     try {
-      const response = await fetch(`http://${window.location.hostname}:5000/api/tutor/stream`, {
+      const response = await fetch(`/api/tutor/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

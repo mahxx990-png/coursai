@@ -62,7 +62,7 @@ export default function ProfilePage({ user, onLogout }) {
     setIsLoading(true);
     try {
       const enrolledIds = JSON.parse(localStorage.getItem('coursai_enrolled') || '[]');
-      const res = await fetch(`http://${window.location.hostname}:5000/api/courses`);
+      const res = await fetch(`/api/courses`);
       if (res.ok) {
         const data = await res.json();
         if (data.courses) {

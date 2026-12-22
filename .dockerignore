@@ -1,0 +1,9 @@
+.git/
+.antigravity/
+frontend/node_modules/
+frontend/dist/
+backend/__pycache__/
+*.pyc
+temp_out.txt
+report/
+ui-ux-pro-max-skill/

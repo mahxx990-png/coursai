@@ -63,7 +63,7 @@ export default function AITutorPanel({ videoId, videoTitle, instructor, transcri
     setIsStreaming(true);
 
     try {
-      const response = await fetch(`http://${window.location.hostname}:5000/api/tutor/stream`, {
+      const response = await fetch(`/api/tutor/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

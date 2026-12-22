@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { Flame, Zap } from 'lucide-react';
 import Logo from './Logo';
 
 export default function Header({ leftContent, rightContent, centerContent }) {
-  const { scrollY } = useScroll();
   const [isScrolled, setIsScrolled] = useState(false);
   const [xp, setXp] = useState(parseInt(localStorage.getItem('coursai_xp') || '0', 10));
   const [streak, setStreak] = useState(parseInt(localStorage.getItem('coursai_streak') || '1', 10));
@@ -14,76 +13,63 @@ export default function Header({ leftContent, rightContent, centerContent }) {
       setXp(parseInt(localStorage.getItem('coursai_xp') || '0', 10));
       setStreak(parseInt(localStorage.getItem('coursai_streak') || '1', 10));
     };
-    
-    // Listen to custom event for immediate update in the same tab
+
+    // Custom event for immediate update in the same tab
     window.addEventListener('coursai_xp_update', handleStorageChange);
-    return () => {
-      window.removeEventListener('coursai_xp_update', handleStorageChange);
-    };
+    return () => window.removeEventListener('coursai_xp_update', handleStorageChange);
   }, []);
 
   useEffect(() => {
-    return scrollY.onChange((latest) => {
-      setIsScrolled(latest > 20);
-    });
-  }, [scrollY]);
-
-  // Dynamic animations based on scroll
-  const headerY = useTransform(scrollY, [0, 50], [0, 10]);
-  const headerWidth = useTransform(scrollY, [0, 50], ['100%', '95%']);
+    const onScroll = () => setIsScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
-    <motion.div 
-      style={{ y: headerY }}
-      className="fixed top-0 left-0 right-0 z-50 flex justify-center px-4 pt-4 sm:pt-6 pointer-events-none transition-all duration-300"
+    <header
+      className={`fixed top-0 inset-x-0 z-50 transition-[background-color,border-color,box-shadow] duration-300 ease-out-expo border-b ${
+        isScrolled
+          ? 'bg-dark-950/85 backdrop-blur-md border-white/[0.08] shadow-[0_8px_24px_-16px_rgba(0,0,0,0.6)]'
+          : 'bg-dark-950 border-transparent'
+      }`}
     >
-      <motion.header
-        style={{ width: headerWidth }}
-        animate={{
-          backgroundColor: isScrolled ? 'rgba(11, 15, 25, 0.7)' : 'rgba(11, 15, 25, 0.2)',
-          backdropFilter: isScrolled ? 'blur(24px)' : 'blur(12px)',
-          borderColor: isScrolled ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)',
-          boxShadow: isScrolled 
-            ? '0 20px 40px -10px rgba(0,0,0,0.5), 0 0 20px rgba(56, 189, 248, 0.1)' 
-            : '0 4px 20px rgba(0,0,0,0.2)',
-        }}
-        transition={{ duration: 0.3 }}
-        className="pointer-events-auto max-w-7xl mx-auto rounded-full border px-5 py-3 md:px-6 md:py-3.5 flex items-center justify-between gap-4"
-      >
-        <div className="flex items-center space-x-4 md:space-x-6 min-w-0">
-          <Logo size="sm" />
+      <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4 md:gap-5 min-w-0">
+          <Link to="/" aria-label="Coursai home" className="rounded-md">
+            <Logo size="sm" />
+          </Link>
           {leftContent && (
             <>
-              <div className="hidden sm:block h-6 w-px bg-white/10" />
-              <div className="hidden sm:flex items-center gap-3">
-                {leftContent}
-              </div>
+              <div className="hidden sm:block h-5 w-px bg-white/10" aria-hidden="true" />
+              <div className="hidden sm:flex items-center gap-3">{leftContent}</div>
             </>
           )}
         </div>
 
         {centerContent && (
-          <div className="hidden lg:flex items-center justify-center flex-1 mx-4">
-            {centerContent}
-          </div>
+          <div className="hidden lg:flex items-center justify-center flex-1 mx-4">{centerContent}</div>
         )}
 
-        <div className="flex items-center space-x-3 shrink-0">
-          {/* Gamification Badges */}
-          <div className="hidden sm:flex items-center bg-white/5 border border-white/10 rounded-full px-3 py-1.5 space-x-3">
-            <div className="flex items-center gap-1.5 text-orange-400 font-display font-bold text-sm" title="Day Streak">
-              <Flame className="w-4 h-4 fill-orange-400" />
-              <span>{streak}</span>
-            </div>
-            <div className="w-px h-4 bg-white/20"></div>
-            <div className="flex items-center gap-1.5 text-yellow-400 font-display font-bold text-sm" title="Experience Points">
-              <Zap className="w-4 h-4 fill-yellow-400" />
-              <span>{xp}</span>
-            </div>
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Progress: streak and XP */}
+          <div
+            className="hidden sm:flex items-center h-9 rounded-full border border-white/[0.08] bg-dark-900 px-3 gap-3 text-sm font-medium tabular"
+            aria-label={`${streak} day streak, ${xp} experience points`}
+          >
+            <span className="flex items-center gap-1.5 text-amber-300" title="Day streak">
+              <Flame className="w-4 h-4" strokeWidth={2.25} aria-hidden="true" />
+              {streak}
+            </span>
+            <span className="w-px h-4 bg-white/10" aria-hidden="true" />
+            <span className="flex items-center gap-1.5 text-slate-200" title="Experience points">
+              <Zap className="w-4 h-4 text-primary-light" strokeWidth={2.25} aria-hidden="true" />
+              {xp.toLocaleString()} <span className="text-slate-400 font-normal">XP</span>
+            </span>
           </div>
           {rightContent}
         </div>
-      </motion.header>
-    </motion.div>
+      </div>
+    </header>
   );
 }
