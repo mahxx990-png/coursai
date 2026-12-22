@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Heart, MessageCircle, Share2, Bookmark, Play, ArrowRight, User } from 'lucide-react';
-import dataset100 from '../../../backend/courses_dataset_100.json';
+import dataset100 from '../data/courses_dataset_100.json';
 
 const INITIAL_COURSES = dataset100.map((item, index) => {
   let ytId = 'k9TUPpGqYTo';

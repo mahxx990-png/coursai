@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Play, BookOpen, ArrowRight, User, ShieldCheck, Sparkles, MonitorPlay, Bookmark, Book, X, ChevronDown, Languages } from 'lucide-react';
 import Header from './Header';
-import dataset100 from '../../../backend/courses_dataset_100.json';
+import dataset100 from '../data/courses_dataset_100.json';
 import AICourseMatchmaker from './AICourseMatchmaker';
 import SkeletonCard from './SkeletonCard';
 

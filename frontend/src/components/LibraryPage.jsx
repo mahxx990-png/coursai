@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Book, Bookmark, Play, ArrowRight, User, ArrowLeft, ShieldCheck } from 'lucide-react';
 import Header from './Header';
 import SkeletonCard from './SkeletonCard';
-import dataset100 from '../../../backend/courses_dataset_100.json';
+import dataset100 from '../data/courses_dataset_100.json';
 
 const INITIAL_COURSES = dataset100.map((item, index) => {
   let ytId = 'k9TUPpGqYTo';
