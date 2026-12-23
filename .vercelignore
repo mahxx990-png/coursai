@@ -1,0 +1,13 @@
+.git
+.agents
+.antigravity
+report
+ui-ux-pro-max-skill
+frontend/node_modules
+frontend/dist
+backend/__pycache__
+backend/.env
+.env
+*.pyc
+temp_out.txt
+udemy_courses.csv

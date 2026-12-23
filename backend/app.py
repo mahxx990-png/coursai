@@ -15,8 +15,9 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 app = Flask(__name__)
 CORS(app)
 
-DB_FILE = os.environ.get("DB_FILE", os.path.join(os.path.dirname(__file__), "coursai.db"))
-ADMIN_DATA_FILE = os.environ.get("ADMIN_DATA_FILE", os.path.join(os.path.dirname(__file__), "admin_custom_content.json"))
+_DEFAULT_STORAGE_DIR = "/tmp" if os.environ.get("VERCEL") else os.path.dirname(os.path.abspath(__file__))
+DB_FILE = os.environ.get("DB_FILE", os.path.join(_DEFAULT_STORAGE_DIR, "coursai.db"))
+ADMIN_DATA_FILE = os.environ.get("ADMIN_DATA_FILE", os.path.join(_DEFAULT_STORAGE_DIR, "admin_custom_content.json"))
 
 def _seed_persistent_file(target_path, bundled_name):
     """On first boot with a persistent disk (e.g. Render /data), copy the bundled seed file there."""

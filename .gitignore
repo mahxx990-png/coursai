@@ -30,3 +30,6 @@ desktop.ini
 .antigravity/
 ui-ux-pro-max-skill/
 temp_out.txt
+
+.vercel
+.env*
